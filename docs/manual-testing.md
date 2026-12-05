@@ -43,6 +43,10 @@ Open `http://127.0.0.1:3100`.
 5. Open the selected vocabulary list and confirm the new entry contains the first example and aggregated context usage.
 6. Search an unknown word and confirm the empty-state message appears without changing existing vocabulary.
 
+Optional full corpus data is documented in
+[`resources/corpus/README.md`](../resources/corpus/README.md). Do not commit
+large exports; leave `YOMULAB_CORPUS_FILE` empty for the default small corpus.
+
 ## Import
 
 Use the repository example `public/examples/yomulab-sample-vocabulary.tsv`, or create `sample.tsv`:

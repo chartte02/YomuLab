@@ -1,3 +1,6 @@
+import fs from "node:fs";
+import path from "node:path";
+
 export type CorpusExample = {
   sentence: string;
   translation: string;
@@ -80,26 +83,104 @@ const localEntries: CorpusResult[] = [
   },
 ];
 
-const localCorpusProvider: CorpusProvider = {
-  search(query) {
-    const normalized = query.trim().toLocaleLowerCase();
-    if (!normalized) return [];
+function normalize(value: string) {
+  return value.trim().toLocaleLowerCase();
+}
 
-    return localEntries.filter((entry) =>
-      [
-        entry.expression,
-        entry.reading,
-        entry.meaning,
-        ...entry.examples.flatMap((example) => [
-          example.sentence,
-          example.translation,
-          example.context,
-        ]),
-      ].some((value) => value.toLocaleLowerCase().includes(normalized)),
-    );
-  },
-};
+function searchEntries(entries: CorpusResult[], query: string) {
+  const normalized = normalize(query);
+  if (!normalized) return [];
+
+  return entries.filter((entry) =>
+    [
+      entry.expression,
+      entry.reading,
+      entry.meaning,
+      ...entry.examples.flatMap((example) => [
+        example.sentence,
+        example.translation,
+        example.context,
+      ]),
+    ].some((value) => normalize(value).includes(normalized)),
+  );
+}
+
+export function createCorpusProvider(entries: CorpusResult[]): CorpusProvider {
+  return {
+    search(query) {
+      return searchEntries(entries, query);
+    },
+  };
+}
+
+function findColumn(headers: string[], ...names: string[]) {
+  return headers.findIndex((header) => names.includes(normalize(header)));
+}
+
+export function parseCorpusTsv(content: string): CorpusResult[] {
+  const lines = content.split(/\r?\n/).filter((line) => line.trim());
+  if (lines.length < 2) return [];
+
+  const headers = lines[0].split("\t");
+  const expressionColumn = findColumn(headers, "expression", "word", "japanese", "term");
+  const readingColumn = findColumn(headers, "reading", "kana", "furigana");
+  const meaningColumn = findColumn(headers, "meaning", "gloss");
+  const partOfSpeechColumn = findColumn(headers, "part_of_speech", "partofspeech", "pos");
+  const sentenceColumn = findColumn(headers, "sentence", "example_sentence", "japanese_sentence", "text");
+  const translationColumn = findColumn(headers, "translation", "example_translation", "english", "english_sentence");
+  const contextColumn = findColumn(headers, "context", "category", "tag");
+  if (expressionColumn < 0 || sentenceColumn < 0) return [];
+
+  const grouped = new Map<string, CorpusResult>();
+  for (const line of lines.slice(1)) {
+    const cells = line.split("\t");
+    const expression = cells[expressionColumn]?.trim();
+    const sentence = cells[sentenceColumn]?.trim();
+    if (!expression || !sentence) continue;
+
+    const current = grouped.get(expression) ?? {
+      expression,
+      reading: cells[readingColumn]?.trim() || "",
+      meaning: cells[meaningColumn]?.trim() || "",
+      partOfSpeech: cells[partOfSpeechColumn]?.trim() || "外部语料",
+      examples: [],
+    };
+    current.examples.push({
+      sentence,
+      translation: cells[translationColumn]?.trim() || "暂无翻译",
+      context: cells[contextColumn]?.trim() || "未分类",
+    });
+    grouped.set(expression, current);
+  }
+  return [...grouped.values()];
+}
+
+let externalCache: { filePath: string; mtimeMs: number; entries: CorpusResult[] } | null = null;
+
+function configuredCorpusEntries() {
+  const configuredPath = process.env.YOMULAB_CORPUS_FILE?.trim();
+  if (!configuredPath) return null;
+
+  const filePath = path.join(
+    process.cwd(),
+    "resources/corpus",
+    path.basename(configuredPath),
+  );
+  try {
+    const mtimeMs = fs.statSync(filePath).mtimeMs;
+    if (externalCache?.filePath === filePath && externalCache.mtimeMs === mtimeMs) {
+      return externalCache.entries;
+    }
+    const entries = parseCorpusTsv(fs.readFileSync(filePath, "utf8"));
+    if (!entries.length) return null;
+    externalCache = { filePath, mtimeMs, entries };
+    return entries;
+  } catch {
+    return null;
+  }
+}
 
 export function searchCorpus(query: string) {
-  return localCorpusProvider.search(query);
+  const provider = createCorpusProvider(configuredCorpusEntries() ?? localEntries);
+  return provider.search(query);
 }

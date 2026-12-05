@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { searchCorpus } from "@/lib/corpus";
+import { createCorpusProvider, parseCorpusTsv, searchCorpus } from "@/lib/corpus";
 
 describe("searchCorpus", () => {
   it("groups multiple examples by the matched vocabulary", () => {
@@ -23,5 +23,17 @@ describe("searchCorpus", () => {
   it("returns no results for blank or unknown queries", () => {
     expect(searchCorpus("   ")).toEqual([]);
     expect(searchCorpus("存在しない単語")).toEqual([]);
+  });
+
+  it("parses an optional external TSV and groups its examples", () => {
+    const entries = parseCorpusTsv([
+      "expression\treading\tmeaning\tpart_of_speech\tsentence\ttranslation\tcontext",
+      "泳ぐ\tおよぐ\t游泳\t动词\t夏に海で泳ぎます。\t夏天在海里游泳。\t休闲",
+      "泳ぐ\tおよぐ\t游泳\t动词\t毎週プールで泳ぎます。\t每周在泳池游泳。\t习惯",
+    ].join("\n"));
+    const provider = createCorpusProvider(entries);
+
+    expect(provider.search("およぐ")[0]?.examples).toHaveLength(2);
+    expect(provider.search("习惯")[0]?.expression).toBe("泳ぐ");
   });
 });
