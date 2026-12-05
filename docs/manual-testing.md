@@ -1,0 +1,169 @@
+# YomuLab Manual Acceptance Tests
+
+These checks require the local database and a running development server.
+
+## Start
+
+```bash
+cp .env.example .env
+npx prisma db push
+npm run dev -- --hostname 127.0.0.1 --port 3100
+```
+
+Open `http://127.0.0.1:3100`.
+
+## Navigation and Layout
+
+1. After login, confirm the left navigation separates **核心功能** from **扩展模块**.
+2. Confirm **学习模式** is a separate core navigation item.
+3. Click **我的词表** and confirm it opens `/lists` rather than relying on a dashboard anchor.
+4. Confirm the account name, **个人中心 / 复习设置**, and logout appear at the bottom of the sidebar on desktop.
+5. Confirm **阅读材料**, **语料库**, and **复习中心** are visibly marked `规划中` and do not pretend to be implemented.
+6. Resize the browser below 760px and confirm the sidebar becomes a horizontal navigation bar.
+
+## Core Flow
+
+1. Open **注册**, create a username of 3-32 ASCII letters, numbers, or `_`, and a password of at least 8 characters.
+2. Confirm `/dashboard` opens and **我的词表** is initially empty.
+3. Click **我的词表**, create a list named `日语测试`, and confirm it appears as a separate list card.
+4. Open the list card and confirm it uses a compact table with `食べる`, `たべる`, meaning, status, and actions.
+5. Return to `/dashboard`, search `食べる`, and choose `日语测试` in **加入词表**.
+6. Use **搜索词条** and **状态** to filter the table.
+7. Click **编辑**, change the status and note, save, refresh, and confirm both changes persist.
+8. Click **删除**, confirm the browser confirmation, and verify the row disappears.
+9. Click **进入学习模式** and confirm it opens `/study?listId=...`.
+10. Click **导出 Anki TSV** and confirm the downloaded file contains the header and entry fields.
+
+## Import
+
+Use the repository example `public/examples/yomulab-sample-vocabulary.tsv`, or create `sample.tsv`:
+
+```tsv
+expression	reading	meaning	part_of_speech	example_sentence	example_translation	pitch_accent	common_usage	audio_url
+読む	よむ	读	动词	本を読む。	读书。	0	読書	
+食べる	たべる	吃	动词	ご飯を食べる。	吃饭。	0	朝ご飯を食べる	
+```
+
+Upload it from the list page. Confirm the result reports one success and one duplicate error. Refresh and confirm only `読む` was added.
+
+The study ratings are persisted through the local FSRS scheduler and review logs; the current scope does not include full Anki collection synchronization.
+
+## Isolation and Logout
+
+1. Register a second user in a private browser window.
+2. Confirm the second user cannot open the first user's list.
+3. Log out and confirm `/dashboard` redirects to `/login`.
+
+## AnkiConnect
+
+With Anki and AnkiConnect running, verify the health endpoint reports available.
+With Anki stopped, verify it reports unavailable while TSV export still works.
+
+In **学习模式**, click **发送到 Anki**. With AnkiConnect available, confirm the note is created in the current list name deck using the `Basic` model. With AnkiConnect unavailable, confirm a clear connection message appears and the local review card remains usable.
+
+## Independent Study Mode
+
+1. Open **学习模式** from the sidebar.
+2. Select a personal vocabulary list and confirm its new-card and due-card counts appear.
+3. Confirm only the Japanese prompt is visible, then click **显示答案**.
+4. Confirm the answer shows reading, meaning, example sentence, common usage, pitch accent, and audio control when present.
+5. Click **重来 / 困难 / 良好 / 简单**, then confirm a next-review message and another eligible card appear.
+6. Click the pronunciation button and confirm Japanese browser speech is invoked when available.
+7. Click **暂停这张卡**, refresh the queue, and confirm it is not selected.
+8. Click **重置为新卡** when available and confirm it returns to the new-card queue.
+9. With AnkiConnect available, click **发送到 Anki** and confirm the note is created. With Anki unavailable, confirm local review still works.
+
+## Personal Center and Review Scheduler
+
+1. Open **个人中心 / 复习设置** from the bottom-left sidebar.
+2. Confirm the **个人资料** section shows the username, display name, bio, and built-in avatar choices.
+3. Choose the `樱花` avatar, set a display name and bio, save, refresh, and confirm the sidebar avatar and name update.
+4. Click the bottom-left avatar or display name and confirm it opens `/settings`.
+5. Select a vocabulary list and confirm the current review values load.
+6. Set **每日新词数**, **每日复习数**, **目标记忆率**, **最大间隔**, **学习步骤**, and **重新学习步骤**, then save.
+7. Return to **学习模式**, refresh, and confirm the selected list uses the saved settings.
+8. Confirm the study header shows today's new/review progress and remaining quota.
+9. Set **每日新词数** to `1`, save, answer one new card, and confirm the new-card quota is exhausted.
+10. Test all four ratings and confirm each rating produces a scheduler result when applicable.
+11. With `YOMULAB_TIMEZONE=Asia/Shanghai`, review around `23:59` and `00:01` local time to confirm the next local day starts a new quota.
+
+The current scheduler is an Anki-like FSRS core: daily quotas, due ordering,
+learning/relearning steps, four ratings, suspend/reset, and review logs. Full
+Anki parity such as sibling burying, leech handling, filtered decks, custom
+study, and collection-history synchronization is intentionally not included.
+
+## N4/N5 Anki Import Fixture
+
+Recommended external decks for manual testing:
+
+- `5mdld/anki-jlpt-decks`: https://github.com/5mdld/anki-jlpt-decks/releases
+- `vitalii-bekshnev/jlpt-anki-decks`: https://github.com/vitalii-bekshnev/jlpt-anki-decks/releases
+- `jamsinclair/open-anki-jlpt-decks` (CSV source): https://github.com/jamsinclair/open-anki-jlpt-decks
+
+YomuLab now accepts `.apkg`, CSV, and TSV. To test an N4/N5 deck:
+
+1. Download the N4 or N5 `.apkg` release asset.
+2. In YomuLab, create a list named `JLPT N5 外部导入` or `JLPT N4 外部导入`.
+3. Upload the `.apkg` file directly from the list page.
+4. Confirm the import count, duplicate handling, readings, meanings, Anki tags, and status filtering.
+5. Open **学习模式** and confirm imported tags or unmapped fields appear under **导入信息 / 我的备注**.
+6. For a Basic deck with only `Front`/`Back`, YomuLab uses the front as the word and infers reading/词性/释义 from common Basic back formats when possible.
+7. For a deck with media, reveal a card and click the pronunciation button. Confirm the imported audio plays instead of browser speech synthesis.
+8. Card templates and original Anki review history are not imported into FSRS; referenced audio/image files are stored per import and served only to the owning user.
+
+### Real audio deck
+
+Use the locally managed fixture in
+[`resources/anki/README.md`](../resources/anki/README.md), downloaded from the
+`fafner8/Manabi` release `v1.9`:
+
+1. Download `Manabi.v.1.9.1.apkg` into `resources/anki/fixtures/`.
+2. Upload it to a new list. The package is about 108 MB, so allow the import to finish.
+3. Expected parser observations: 2,737 notes, modern `collection.anki21b`, zstd media index, word/sentence audio, furigana, example translations, pitch numbers, and pitch SVG fields.
+4. Open **学习模式**, reveal `すみません` or `何`, verify reading, meaning, pitch number, example data, and audio playback.
+5. In a second account, try the same media URL and confirm it returns 404.
+
+This is a community deck, not an official Anki or JLPT release. Check the source project's credits and usage terms before redistribution. Anki's official project is the format/runtime reference, not a guaranteed official Japanese vocabulary content provider.
+
+Quick download on Linux/macOS from the repository root:
+
+```bash
+mkdir -p resources/anki/fixtures
+curl -L --fail -o resources/anki/fixtures/Manabi.v.1.9.1.apkg \
+  https://github.com/fafner8/Manabi/releases/download/v1.9/Manabi.v.1.9.1.apkg
+```
+
+If GitHub needs the local proxy used during development:
+
+```bash
+curl --proxy http://127.0.0.1:7897 -L --fail \
+  -o resources/anki/fixtures/Manabi.v.1.9.1.apkg \
+  https://github.com/fafner8/Manabi/releases/download/v1.9/Manabi.v.1.9.1.apkg
+```
+
+After downloading, verify the file before uploading:
+
+```bash
+ls -lh resources/anki/fixtures/Manabi.v.1.9.1.apkg
+unzip -t resources/anki/fixtures/Manabi.v.1.9.1.apkg
+```
+
+Every feature handoff should end with a frontend acceptance block containing:
+
+- URL or navigation entry point.
+- Exact clicks, inputs, and test fixture.
+- Expected visible result and persistence result after refresh.
+- Authentication or cross-user isolation checks.
+- Any browser, Anki, audio, or external-service step that automation did not verify.
+
+## Automated Checks
+
+```bash
+npm test
+npm run test:api
+npm run lint
+npx tsc --noEmit
+npm run build
+```
+
+`test:api` requires an already running server and writes temporary users and lists to the local SQLite database.
