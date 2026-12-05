@@ -381,6 +381,82 @@ textarea {
   min-width: 7rem;
 }
 
+.corpus-panel {
+  margin-top: 1.5rem;
+}
+
+.panel-heading,
+.corpus-result-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.panel-heading h2 {
+  margin: 0;
+}
+
+.panel-kicker {
+  color: var(--accent-dark);
+  font: 700 0.68rem/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.corpus-search-form {
+  align-items: end;
+}
+
+.corpus-search-form label {
+  min-width: 0;
+}
+
+.corpus-result {
+  border-top: 1px solid var(--line);
+  padding: 1.15rem 0 0.3rem;
+}
+
+.corpus-result-heading strong {
+  display: block;
+  font-size: 1.05rem;
+}
+
+.corpus-result-heading span,
+.corpus-example span {
+  display: block;
+  margin-top: 0.3rem;
+  color: var(--muted);
+}
+
+.corpus-add-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.35rem;
+}
+
+.corpus-examples {
+  display: grid;
+  gap: 0.55rem;
+  margin-top: 0.9rem;
+}
+
+.corpus-example {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  border-left: 3px solid var(--accent);
+  padding: 0.55rem 0.8rem;
+  background: rgb(244 239 229 / 70%);
+}
+
+.corpus-example small {
+  flex: 0 0 auto;
+  color: var(--accent-dark);
+}
+
 .import-bar {
   display: flex;
   flex-wrap: wrap;

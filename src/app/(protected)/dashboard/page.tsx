@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { CorpusSearchPanel } from "@/components/corpus-search-panel";
+import type { CorpusResult } from "@/lib/corpus";
 
 type List = { id: string; name: string; description: string | null; _count: { entries: number } };
 type Result = {
@@ -74,6 +76,33 @@ export default function DashboardPage() {
     }
   }
 
+  async function saveCorpusResult(result: CorpusResult, listId: string) {
+    const firstExample = result.examples[0];
+    const response = await fetch("/api/entries", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        listId,
+        expression: result.expression,
+        reading: result.reading,
+        meaning: result.meaning,
+        partOfSpeech: result.partOfSpeech,
+        exampleSentence: firstExample?.sentence,
+        exampleTranslation: firstExample?.translation,
+        commonUsage: result.examples.map((example) => `${example.context}: ${example.sentence}`).join("；"),
+        sourceType: "corpus_search",
+      }),
+    });
+    setMessage(response.ok ? `${result.expression} 已加入词表` : (await response.json()).error);
+    if (response.ok) {
+      setLists((current) => current.map((list) =>
+        list.id === listId
+          ? { ...list, _count: { entries: list._count.entries + 1 } }
+          : list,
+      ));
+    }
+  }
+
   return (
     <main className="page-shell">
       <div className="workspace-header">
@@ -112,6 +141,9 @@ export default function DashboardPage() {
           ))}
           {message && <p className="muted-text">{message}</p>}
         </div>
+      </section>
+      <section className="panel corpus-panel" id="corpus">
+        <CorpusSearchPanel lists={lists} onAdd={(result, listId) => void saveCorpusResult(result, listId)} />
       </section>
     </main>
   );

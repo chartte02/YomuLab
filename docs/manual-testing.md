@@ -18,7 +18,7 @@ Open `http://127.0.0.1:3100`.
 2. Confirm **学习模式** is a separate core navigation item.
 3. Click **我的词表** and confirm it opens `/lists` rather than relying on a dashboard anchor.
 4. Confirm the account name, **个人中心 / 复习设置**, and logout appear at the bottom of the sidebar on desktop.
-5. Confirm **阅读材料**, **语料库**, and **复习中心** are visibly marked `规划中` and do not pretend to be implemented.
+5. Confirm **阅读材料** and **复习中心** are visibly marked `规划中`; **语料库** should be an available dashboard module.
 6. Resize the browser below 760px and confirm the sidebar becomes a horizontal navigation bar.
 
 ## Core Flow
@@ -33,6 +33,15 @@ Open `http://127.0.0.1:3100`.
 8. Click **删除**, confirm the browser confirmation, and verify the row disappears.
 9. Click **进入学习模式** and confirm it opens `/study?listId=...`.
 10. Click **导出 Anki TSV** and confirm the downloaded file contains the header and entry fields.
+
+## Corpus Search
+
+1. From `/dashboard`, scroll to **语料库查询**, or click the sidebar **语料库** link.
+2. Search `食べる` and confirm multiple examples appear with Japanese text, Chinese translation, and context labels such as `日常生活` and `旅行与体验`.
+3. Search `べんきょう`, `图书馆`, or `短い` and confirm reading, meaning, and sentence-text matching work.
+4. Click **加入 <词表名称>** on a result and confirm a success message appears.
+5. Open the selected vocabulary list and confirm the new entry contains the first example and aggregated context usage.
+6. Search an unknown word and confirm the empty-state message appears without changing existing vocabulary.
 
 ## Import
 

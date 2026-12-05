@@ -12,7 +12,7 @@ const coreLinks = [
 
 const extensionLinks = [
   { label: "阅读材料", note: "EPUB / TXT / SRT / 网页", href: "/dashboard" },
-  { label: "语料库", note: "多语境例句搜索", href: "/dashboard" },
+  { label: "语料库", note: "多语境例句搜索", href: "/dashboard#corpus", planned: false },
   { label: "复习中心", note: "SRS 与学习统计", href: "/dashboard" },
 ];
 
@@ -62,7 +62,7 @@ export function AppShell({
           <p className="nav-label extension-label">扩展模块</p>
           {extensionLinks.map((item) => (
             <Link className="nav-item nav-item-extension" href={item.href} key={item.label}>
-              <span>{item.label}<em>规划中</em></span><small>{item.note}</small>
+              <span>{item.label}{item.planned !== false && <em>规划中</em>}</span><small>{item.note}</small>
             </Link>
           ))}
         </nav>

@@ -25,4 +25,17 @@ describe("AppShell navigation", () => {
       "/lists",
     );
   });
+
+  it("gives the corpus module a dedicated dashboard anchor", () => {
+    render(
+      <AppShell username="tester" role="user">
+        <div>页面内容</div>
+      </AppShell>,
+    );
+
+    expect(screen.getByRole("link", { name: /语料库/ })).toHaveAttribute(
+      "href",
+      "/dashboard#corpus",
+    );
+  });
 });
