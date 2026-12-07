@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { searchDictionary } from "@/lib/dictionary";
 
 export type CorpusExample = {
   sentence: string;
@@ -201,26 +202,31 @@ type TatoebaSentence = {
 };
 
 function mapTatoebaResults(query: string, data: TatoebaSentence[]): CorpusResult[] {
-  return data
+  const dictionaryEntry = searchDictionary(query)[0];
+  const examples = data
     .filter((sentence) => sentence.text.trim())
     .map((sentence) => {
       const translation = sentence.translations?.find((item) => item.lang === "eng");
       return {
-        expression: query,
-        reading: "",
-        meaning: "",
-        partOfSpeech: "Tatoeba 例句",
-        examples: [{
-          sentence: sentence.text,
-          translation: translation?.text ?? "暂无英文翻译",
-          context: [
-            "Tatoeba",
-            sentence.owner ? `贡献者：${sentence.owner}` : "",
-            sentence.license ?? "",
-          ].filter(Boolean).join(" · "),
-        }],
+        sentence: sentence.text,
+        translation: translation?.text ?? "暂无英文翻译",
+        context: [
+          "Tatoeba",
+          sentence.owner ? `贡献者：${sentence.owner}` : "",
+          sentence.license ?? "",
+        ].filter(Boolean).join(" · "),
       };
     });
+
+  if (!examples.length) return [];
+
+  return [{
+    expression: dictionaryEntry?.expression ?? query,
+    reading: dictionaryEntry?.reading ?? "暂无读音",
+    meaning: dictionaryEntry?.meaning ?? "暂无释义",
+    partOfSpeech: dictionaryEntry?.partOfSpeech ?? "Tatoeba 例句",
+    examples,
+  }];
 }
 
 async function searchTatoeba(query: string): Promise<CorpusResult[]> {

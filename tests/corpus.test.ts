@@ -52,6 +52,12 @@ describe("searchCorpus", () => {
           license: "CC BY 2.0 FR",
           owner: "example-user",
           translations: [{ text: "Do you want to eat?", lang: "eng" }],
+        }, {
+          id: 124,
+          text: "毎朝パンを食べます。",
+          license: "CC BY 2.0 FR",
+          owner: "another-user",
+          translations: [{ text: "I eat bread every morning.", lang: "eng" }],
         }],
       }),
     }));
@@ -59,12 +65,17 @@ describe("searchCorpus", () => {
     const result = await searchCorpusWithSource("食べる", "tatoeba");
 
     expect(result.source).toBe("tatoeba");
+    expect(result.results).toHaveLength(1);
     expect(result.results[0]).toMatchObject({
       expression: "食べる",
-      examples: [{
-        sentence: "食べる？",
-        translation: "Do you want to eat?",
-      }],
+      reading: "たべる",
+      meaning: "吃；食用",
+      partOfSpeech: "动词・一段",
+    });
+    expect(result.results[0]?.examples).toHaveLength(2);
+    expect(result.results[0]?.examples[0]).toMatchObject({
+      sentence: "食べる？",
+      translation: "Do you want to eat?",
     });
   });
 
