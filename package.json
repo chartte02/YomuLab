@@ -15,10 +15,12 @@
     "db:seed": "tsx prisma/seed.ts"
   },
   "dependencies": {
+    "@mozilla/readability": "^0.6.0",
     "@prisma/client": "^6.19.0",
     "bcryptjs": "latest",
     "fflate": "^0.8.2",
     "fzstd": "^0.1.1",
+    "jsdom": "^31.0.1",
     "next": "latest",
     "react": "latest",
     "react-dom": "latest",
@@ -36,7 +38,6 @@
     "@vitejs/plugin-react": "latest",
     "eslint": "latest",
     "eslint-config-next": "latest",
-    "jsdom": "latest",
     "prisma": "^6.19.0",
     "tsx": "latest",
     "typescript": "^5.9.3",
