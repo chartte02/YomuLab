@@ -70,7 +70,9 @@ exports; leave `YOMULAB_CORPUS_FILE` empty for the default OpenJLPT N5 corpus.
 
 The reader accepts public `http`/`https` pages only. It does not bypass access controls,
 run target-page JavaScript, crawl a site, or support EPUB/TXT/SRT uploads. Server-side
-fetches have an 8-second timeout and a 2 MB response limit.
+fetches have an 8-second timeout and a 2 MB response limit, so it reads only one bounded
+HTML response rather than downloading an entire site. If the local machine needs a proxy,
+set `YOMULAB_HTTP_PROXY="http://127.0.0.1:7897"` in `.env` and restart `npm run dev`.
 
 ## Import
 

@@ -1,9 +1,20 @@
+import { fetch as undiciFetch, ProxyAgent } from "undici";
 import { validateReadingUrl } from "@/lib/reading/url-validator";
 
 export const MAX_READING_BYTES = 2 * 1024 * 1024;
 export const READING_TIMEOUT_MS = 8_000;
 
 type FetchImplementation = (input: URL, init?: RequestInit) => Promise<Response>;
+type UndiciCompatibleFetch = (
+  input: URL,
+  init?: RequestInit & { dispatcher?: ProxyAgent },
+) => Promise<Response>;
+
+// Undici and the DOM lib expose equivalent but separately typed Web APIs.
+const requestWithUndici = undiciFetch as unknown as UndiciCompatibleFetch;
+
+let cachedProxyUrl: string | undefined;
+let cachedProxyAgent: ProxyAgent | undefined;
 
 export type ReadingFetchErrorCode =
   | "INVALID_URL"
@@ -25,6 +36,24 @@ export class ReadingFetchError extends Error {
 
 function isRedirect(status: number) {
   return status === 301 || status === 302 || status === 303 || status === 307 || status === 308;
+}
+
+function getReadingFetch(): FetchImplementation {
+  const proxyUrl = process.env.YOMULAB_HTTP_PROXY?.trim();
+  if (!proxyUrl) {
+    return (input, init) => requestWithUndici(input, init);
+  }
+
+  if (proxyUrl !== cachedProxyUrl || !cachedProxyAgent) {
+    cachedProxyAgent?.close();
+    cachedProxyAgent = new ProxyAgent(proxyUrl);
+    cachedProxyUrl = proxyUrl;
+  }
+
+  return (input, init) => requestWithUndici(input, {
+    ...init,
+    dispatcher: cachedProxyAgent,
+  } as RequestInit & { dispatcher: ProxyAgent });
 }
 
 async function readResponseBody(response: Response) {
@@ -66,7 +95,7 @@ async function readResponseBody(response: Response) {
 
 export async function fetchReadingHtml(
   initialUrl: URL,
-  fetchImpl: FetchImplementation = (input, init) => fetch(input, init),
+  fetchImpl?: FetchImplementation,
   options: { timeoutMs?: number } = {},
 ) {
   let url: URL;
@@ -76,13 +105,14 @@ export async function fetchReadingHtml(
     throw new ReadingFetchError("INVALID_URL", error instanceof Error ? error.message : "网址不安全");
   }
   const timeoutMs = options.timeoutMs ?? READING_TIMEOUT_MS;
+  const request = fetchImpl ?? getReadingFetch();
 
   for (let redirectCount = 0; redirectCount <= 3; redirectCount += 1) {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), timeoutMs);
     let response: Response;
     try {
-      response = await fetchImpl(url, {
+      response = await request(url, {
         signal: controller.signal,
         redirect: "manual",
         headers: { accept: "text/html,application/xhtml+xml" },

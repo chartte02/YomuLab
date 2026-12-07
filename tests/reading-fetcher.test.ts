@@ -1,4 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
+const undiciFetchMock = vi.hoisted(() => vi.fn());
+vi.mock("undici", () => ({
+  fetch: undiciFetchMock,
+  ProxyAgent: class {
+    close() {}
+  },
+}));
+
 import {
   fetchReadingHtml,
   ReadingFetchError,
@@ -24,6 +32,27 @@ describe("reading URL validation", () => {
 });
 
 describe("fetchReadingHtml", () => {
+  it("uses the configured HTTP proxy for server-side fetches", async () => {
+    vi.stubEnv("YOMULAB_HTTP_PROXY", "http://127.0.0.1:7897");
+    undiciFetchMock.mockResolvedValue(
+      new Response("<article>日本語</article>", {
+        status: 200,
+        headers: { "content-type": "text/html" },
+      }),
+    );
+
+    await fetchReadingHtml(new URL("https://example.com/proxied"));
+
+    expect(undiciFetchMock).toHaveBeenCalledWith(
+      new URL("https://example.com/proxied"),
+      expect.objectContaining({
+        dispatcher: expect.anything(),
+      }),
+    );
+    undiciFetchMock.mockReset();
+    vi.unstubAllEnvs();
+  });
+
   it("follows a public redirect and returns the final URL", async () => {
     const fetchImpl = vi.fn()
       .mockResolvedValueOnce(new Response(null, {
