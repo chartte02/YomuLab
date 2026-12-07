@@ -22,6 +22,8 @@ describe("ReviewCenterPage", () => {
           remainingDue: 199,
           availableNew: 3,
           availableDue: 1,
+          newProgress: 10,
+          reviewProgress: 1,
           isComplete: false,
         },
         lists: [{
@@ -35,6 +37,8 @@ describe("ReviewCenterPage", () => {
           reviewedToday: 3,
           dailyNewLimit: 20,
           dailyReviewLimit: 200,
+          masteryRate: 40,
+          todayProgress: 15,
         }],
         recent: [{
           entryId: "entry-1",
@@ -55,6 +59,9 @@ describe("ReviewCenterPage", () => {
     expect(screen.getByText("N5")).toBeInTheDocument();
     expect(screen.getByText("最近复习")).toBeInTheDocument();
     expect(screen.getByText("食べる")).toBeInTheDocument();
+    expect(screen.getByText("今日计划完成度")).toBeInTheDocument();
+    expect(screen.getByLabelText("N5 掌握率")).toHaveAttribute("aria-valuenow", "40");
+    expect(screen.getByLabelText("N5 今日完成度")).toHaveAttribute("aria-valuenow", "15");
     expect(screen.getByRole("link", { name: "开始学习" })).toHaveAttribute(
       "href",
       "/study?listId=list-1",

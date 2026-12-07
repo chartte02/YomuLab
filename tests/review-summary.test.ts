@@ -42,6 +42,8 @@ describe("review summary", () => {
       remainingDue: 29,
       availableNew: 2,
       availableDue: 2,
+      newProgress: 7,
+      reviewProgress: 3,
     });
     expect(summary.lists[0]).toMatchObject({
       id: "list-1",
@@ -50,6 +52,8 @@ describe("review summary", () => {
       learningCount: 1,
       masteredCount: 1,
       reviewedToday: 2,
+      masteryRate: 25,
+      todayProgress: 50,
     });
     expect(summary.recent).toEqual([
       expect.objectContaining({ expression: "読む", listName: "N5", rating: "Good" }),

@@ -116,6 +116,15 @@ learning/relearning steps, four ratings, suspend/reset, and review logs. Full
 Anki parity such as sibling burying, leech handling, filtered decks, custom
 study, and collection-history synchronization is intentionally not included.
 
+### Review center progress
+
+1. Open **复习中心** from the left navigation.
+2. Confirm **今日计划完成度** shows separate progress bars for new cards and due reviews.
+3. Open a list card and confirm it shows **掌握率** and **今日完成度** progress bars.
+4. Click **开始学习**, answer a card, return to **复习中心**, and confirm the relevant progress value updates.
+5. Refresh the page and confirm the values remain consistent with the review history.
+6. Confirm a user can only see progress for their own vocabulary lists.
+
 ## N4/N5 Anki Import Fixture
 
 Recommended external decks for manual testing:

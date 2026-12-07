@@ -31,6 +31,8 @@ export type ReviewSummary = {
     remainingDue: number;
     availableNew: number;
     availableDue: number;
+    newProgress: number;
+    reviewProgress: number;
     isComplete: boolean;
   };
   lists: Array<{
@@ -44,6 +46,8 @@ export type ReviewSummary = {
     reviewedToday: number;
     dailyNewLimit: number;
     dailyReviewLimit: number;
+    masteryRate: number;
+    todayProgress: number;
   }>;
   recent: Array<{
     entryId: string;
@@ -53,6 +57,11 @@ export type ReviewSummary = {
     reviewedAt: string;
   }>;
 };
+
+function percentage(value: number, total: number) {
+  if (total <= 0) return 100;
+  return Math.min(100, Math.round((value / total) * 100));
+}
 
 export function summarizeReviewData(
   lists: ReviewSummaryListInput[],
@@ -95,6 +104,8 @@ export function summarizeReviewData(
       reviewedToday: listLogs.length,
       dailyNewLimit: list.dailyNewLimit,
       dailyReviewLimit: list.dailyReviewLimit,
+      masteryRate: percentage(masteredCount, list.entries.length),
+      todayProgress: percentage(listLogs.length, list.entries.length),
     };
   });
 
@@ -114,6 +125,8 @@ export function summarizeReviewData(
         listSummaries.reduce((sum, list) => sum + list.dueCount, 0),
         remainingDue,
       ),
+      newProgress: percentage(reviewedNew, newLimit),
+      reviewProgress: percentage(reviewedDue, reviewLimit),
       isComplete: remainingNew === 0 && remainingDue === 0,
     },
     lists: listSummaries,

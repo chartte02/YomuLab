@@ -13,6 +13,27 @@ function formatReviewDate(value: string) {
   });
 }
 
+function ProgressBar({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="review-progress">
+      <div className="review-progress-heading">
+        <span>{label}</span>
+        <strong>{value}%</strong>
+      </div>
+      <div
+        className="review-progress-track"
+        role="progressbar"
+        aria-label={label}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={value}
+      >
+        <div className="review-progress-fill" style={{ width: `${value}%` }} />
+      </div>
+    </div>
+  );
+}
+
 export default function ReviewCenterPage() {
   const [summary, setSummary] = useState<ReviewSummary | null>(null);
   const [message, setMessage] = useState("");
@@ -65,6 +86,24 @@ export default function ReviewCenterPage() {
             </article>
           </section>
 
+          <section className="panel review-plan-panel">
+            <div className="panel-heading">
+              <div>
+                <p className="eyebrow">TODAY&apos;S PROGRESS</p>
+                <h2>今日计划完成度</h2>
+              </div>
+              <span className="muted-text">
+                新词 {summary.today.reviewedNew} / {summary.today.newLimit}
+                {" · "}
+                复习 {summary.today.reviewedDue} / {summary.today.reviewLimit}
+              </span>
+            </div>
+            <div className="review-progress-grid">
+              <ProgressBar label="新词完成度" value={summary.today.newProgress} />
+              <ProgressBar label="复习完成度" value={summary.today.reviewProgress} />
+            </div>
+          </section>
+
           <section className="panel review-list-panel">
             <div className="panel-heading">
               <div>
@@ -89,6 +128,10 @@ export default function ReviewCenterPage() {
                       <span>到期 <b>{list.dueCount}</b></span>
                       <span>学习中 <b>{list.learningCount}</b></span>
                       <span>已掌握 <b>{list.masteredCount}</b></span>
+                    </div>
+                    <div className="review-list-progress">
+                      <ProgressBar label={`${list.name} 掌握率`} value={list.masteryRate} />
+                      <ProgressBar label={`${list.name} 今日完成度`} value={list.todayProgress} />
                     </div>
                     <small>每日新词 {list.dailyNewLimit} · 每日复习 {list.dailyReviewLimit}</small>
                   </article>
