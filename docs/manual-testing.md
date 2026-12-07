@@ -18,7 +18,7 @@ Open `http://127.0.0.1:3100`.
 2. Confirm **学习模式** is a separate core navigation item.
 3. Click **我的词表** and confirm it opens `/lists` rather than relying on a dashboard anchor.
 4. Confirm the account name, **个人中心 / 复习设置**, and logout appear at the bottom of the sidebar on desktop.
-5. Confirm **阅读材料** is marked `规划中`; **语料库** opens `/corpus`; **复习中心** opens `/review`.
+5. Confirm **阅读材料** opens `/reading`; **语料库** opens `/corpus`; **复习中心** opens `/review`.
 6. Resize the browser below 760px and confirm the sidebar becomes a horizontal navigation bar.
 
 ## Core Flow
@@ -57,6 +57,20 @@ exports; leave `YOMULAB_CORPUS_FILE` empty for the default OpenJLPT N5 corpus.
 4. Click **开始学习** on a list and confirm it opens `/study?listId=...` with the existing FSRS study flow.
 5. Complete one card in **学习模式**, return to `/review`, and confirm today's reviewed count and recent activity update.
 6. Open `/review` while logged out and confirm the protected route redirects to `/login`.
+
+## Reading Material URL Fetch
+
+1. Log in and open **阅读材料** from the left navigation. Confirm it opens `/reading`, not the dashboard.
+2. Paste a public, unauthenticated Japanese article URL into **文章网址**, then click **开始解析**.
+3. Confirm the page shows the extracted title, site/author metadata when available, Japanese paragraphs, and **打开原网页**.
+4. Select a Japanese word such as `勉強` in the article. Click **查词：勉強** and confirm reading, meaning, part of speech, and an example sentence appear.
+5. Submit `file:///etc/passwd`, `http://localhost:3000`, or `http://127.0.0.1:8080`. Confirm the request is rejected with an explanatory error and no article is rendered.
+6. Submit a page that requires login, a CAPTCHA, or client-side JavaScript. Confirm YomuLab reports that the article could not be extracted instead of executing the target page.
+7. Refresh the page and confirm the transient article is cleared; the first version intentionally does not save reading materials.
+
+The reader accepts public `http`/`https` pages only. It does not bypass access controls,
+run target-page JavaScript, crawl a site, or support EPUB/TXT/SRT uploads. Server-side
+fetches have an 8-second timeout and a 2 MB response limit.
 
 ## Import
 
