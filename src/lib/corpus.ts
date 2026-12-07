@@ -100,18 +100,32 @@ function searchEntries(entries: CorpusResult[], query: string) {
   const normalized = normalize(query);
   if (!normalized) return [];
 
-  return entries.filter((entry) =>
-    [
-      entry.expression,
-      entry.reading,
-      entry.meaning,
-      ...entry.examples.flatMap((example) => [
-        example.sentence,
-        example.translation,
-        example.context,
-      ]),
-    ].some((value) => normalize(value).includes(normalized)),
-  );
+  return entries
+    .map((entry, index) => ({
+      entry,
+      index,
+      rank: normalize(entry.expression) === normalized
+        ? 0
+        : normalize(entry.reading) === normalized
+          ? 1
+          : normalize(entry.meaning) === normalized
+            ? 2
+            : [
+                entry.expression,
+                entry.reading,
+                entry.meaning,
+                ...entry.examples.flatMap((example) => [
+                  example.sentence,
+                  example.translation,
+                  example.context,
+                ]),
+              ].some((value) => normalize(value).includes(normalized))
+              ? 3
+              : Number.POSITIVE_INFINITY,
+    }))
+    .filter(({ rank }) => Number.isFinite(rank))
+    .sort((left, right) => left.rank - right.rank || left.index - right.index)
+    .map(({ entry }) => entry);
 }
 
 export function createCorpusProvider(entries: CorpusResult[]): CorpusProvider {
@@ -124,6 +138,77 @@ export function createCorpusProvider(entries: CorpusResult[]): CorpusProvider {
 
 function findColumn(headers: string[], ...names: string[]) {
   return headers.findIndex((header) => names.includes(normalize(header)));
+}
+
+const openJlptPosLabels: Record<string, string> = {
+  "adj-i": "い形容词",
+  "adj-na": "な形容词",
+  "adj-no": "连体词",
+  adv: "副词",
+  n: "名词",
+  pn: "代名词",
+  v1: "动词・一段",
+  v5b: "动词・五段ば行",
+  v5g: "动词・五段が行",
+  v5k: "动词・五段か行",
+  v5m: "动词・五段ま行",
+  v5n: "动词・五段な行",
+  v5r: "动词・五段ら行",
+  v5s: "动词・五段さ行",
+  v5t: "动词・五段た行",
+  v5u: "动词・五段う行",
+  vi: "不及物",
+  vt: "及物",
+  vs: "する动词",
+};
+
+type OpenJlptEntry = {
+  word?: string;
+  reading?: string;
+  meanings?: string[];
+  level?: string;
+  pos?: string[];
+  examples?: {
+    ja?: string;
+    en?: string;
+    tatoeba_id?: number;
+  }[];
+};
+
+function formatOpenJlptPartOfSpeech(pos: string[] = []) {
+  return pos
+    .map((value) => openJlptPosLabels[value] ?? value)
+    .filter((value, index, values) => values.indexOf(value) === index)
+    .join("；");
+}
+
+export function parseOpenJlptJson(content: string): CorpusResult[] {
+  let source: unknown;
+  try {
+    source = JSON.parse(content);
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(source)) return [];
+
+  return (source as OpenJlptEntry[])
+    .filter((entry) => entry.word?.trim())
+    .map((entry) => ({
+      expression: entry.word!.trim(),
+      reading: entry.reading?.trim() || "暂无读音",
+      meaning: entry.meanings?.filter(Boolean).join("；") || "暂无释义",
+      partOfSpeech: formatOpenJlptPartOfSpeech(entry.pos) || "OpenJLPT 词条",
+      examples: (entry.examples ?? [])
+        .filter((example) => example.ja?.trim())
+        .map((example) => ({
+          sentence: example.ja!.trim(),
+          translation: example.en?.trim() || "暂无翻译",
+          context: [
+            `OpenJLPT ${entry.level ?? "词条"}`,
+            example.tatoeba_id ? `Tatoeba #${example.tatoeba_id}` : "",
+          ].filter(Boolean).join(" · "),
+        })),
+    }));
 }
 
 export function parseCorpusTsv(content: string): CorpusResult[] {
@@ -164,25 +249,28 @@ export function parseCorpusTsv(content: string): CorpusResult[] {
   return [...grouped.values()];
 }
 
-let externalCache: { filePath: string; mtimeMs: number; entries: CorpusResult[] } | null = null;
+let corpusCache: { filePath: string; mtimeMs: number; entries: CorpusResult[] } | null = null;
+
+function parseCorpusFile(filePath: string) {
+  const content = fs.readFileSync(filePath, "utf8");
+  return filePath.endsWith(".json")
+    ? parseOpenJlptJson(content)
+    : parseCorpusTsv(content);
+}
 
 function configuredCorpusEntries() {
   const configuredPath = process.env.YOMULAB_CORPUS_FILE?.trim();
-  if (!configuredPath) return null;
-
-  const filePath = path.join(
-    process.cwd(),
-    "resources/corpus",
-    path.basename(configuredPath),
-  );
+  const filePath = configuredPath
+    ? path.join(process.cwd(), "resources/corpus", path.basename(configuredPath))
+    : path.join(process.cwd(), "resources/corpus/openjlpt-n5.json");
   try {
     const mtimeMs = fs.statSync(filePath).mtimeMs;
-    if (externalCache?.filePath === filePath && externalCache.mtimeMs === mtimeMs) {
-      return externalCache.entries;
+    if (corpusCache?.filePath === filePath && corpusCache.mtimeMs === mtimeMs) {
+      return corpusCache.entries;
     }
-    const entries = parseCorpusTsv(fs.readFileSync(filePath, "utf8"));
+    const entries = parseCorpusFile(filePath);
     if (!entries.length) return null;
-    externalCache = { filePath, mtimeMs, entries };
+    corpusCache = { filePath, mtimeMs, entries };
     return entries;
   } catch {
     return null;

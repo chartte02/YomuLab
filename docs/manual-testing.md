@@ -38,8 +38,8 @@ Open `http://127.0.0.1:3100`.
 
 1. From `/dashboard`, scroll to the embedded **语料库查询** panel and confirm it remains available on the workbench.
 2. Click the sidebar **语料库** link and confirm `/corpus` shows only corpus search content, without **我的词表**, list cards, or vocabulary-management controls.
-3. On either page, leave **语料库数据源** as **本地语料**, search `食べる`, and confirm multiple examples show Japanese text, Chinese translation, and context labels.
-4. Search `べんきょう`, `图书馆`, or `短い` and confirm reading, meaning, and sentence-text matching work.
+3. On either page, leave **语料库数据源** as **本地语料**, search `食べる`, and confirm the N5 result shows the word, `たべる`, `to eat`, part of speech, and multiple Japanese-English examples.
+4. Search `べんきょう`, `library`, or `短い` and confirm reading, meaning, and sentence-text matching work.
 5. Select **Tatoeba 在线**, search `食べる`, and confirm the result header reports `Tatoeba` when the network is available.
 6. Temporarily disable network access or use an unavailable Tatoeba endpoint, search again, and confirm a fallback message appears and local examples are returned.
 7. On `/dashboard`, click **加入 <词表名称>** and confirm the existing vocabulary-add flow still works; this control must not appear on `/corpus`.
@@ -47,7 +47,7 @@ Open `http://127.0.0.1:3100`.
 
 Optional full corpus data and the Tatoeba attribution/configuration notes are documented in
 [`resources/corpus/README.md`](../resources/corpus/README.md). Do not commit large
-exports; leave `YOMULAB_CORPUS_FILE` empty for the default small corpus.
+exports; leave `YOMULAB_CORPUS_FILE` empty for the default OpenJLPT N5 corpus.
 
 ## Import
 

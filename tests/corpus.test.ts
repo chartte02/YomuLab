@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   createCorpusProvider,
+  parseOpenJlptJson,
   parseCorpusTsv,
   searchCorpus,
   searchCorpusWithSource,
@@ -13,7 +14,7 @@ describe("searchCorpus", () => {
     expect(results[0]).toMatchObject({
       expression: "食べる",
       reading: "たべる",
-      meaning: "吃；食用",
+      meaning: "to eat",
     });
     expect(results[0]?.examples.length).toBeGreaterThan(1);
     expect(new Set(results[0]?.examples.map((example) => example.context)).size).toBeGreaterThan(1);
@@ -21,8 +22,8 @@ describe("searchCorpus", () => {
 
   it("matches readings, meanings, and example sentences", () => {
     expect(searchCorpus("べんきょう")[0]?.expression).toBe("勉強");
-    expect(searchCorpus("图书馆")[0]?.expression).toBe("勉強");
-    expect(searchCorpus("短い")[0]?.expression).toBe("文章");
+    expect(searchCorpus("library")[0]?.expression).toBe("図書館");
+    expect(searchCorpus("短い")[0]?.expression).toBe("短い");
   });
 
   it("returns no results for blank or unknown queries", () => {
@@ -40,6 +41,33 @@ describe("searchCorpus", () => {
 
     expect(provider.search("およぐ")[0]?.examples).toHaveLength(2);
     expect(provider.search("习惯")[0]?.expression).toBe("泳ぐ");
+  });
+
+  it("parses OpenJLPT vocabulary with metadata and examples", () => {
+    const entries = parseOpenJlptJson(JSON.stringify([{
+      word: "食べる",
+      reading: "たべる",
+      meanings: ["to eat"],
+      level: "N5",
+      pos: ["v1", "vt"],
+      examples: [{
+        ja: "毎朝パンを食べます。",
+        en: "I eat bread every morning.",
+        tatoeba_id: 123,
+      }],
+    }]));
+
+    expect(entries).toEqual([{
+      expression: "食べる",
+      reading: "たべる",
+      meaning: "to eat",
+      partOfSpeech: "动词・一段；及物",
+      examples: [{
+        sentence: "毎朝パンを食べます。",
+        translation: "I eat bread every morning.",
+        context: "OpenJLPT N5 · Tatoeba #123",
+      }],
+    }]);
   });
 
   it("maps Tatoeba results when the optional remote source is selected", async () => {
