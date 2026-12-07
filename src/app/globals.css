@@ -1371,6 +1371,45 @@ textarea {
   font-weight: 700;
 }
 
+.reading-selection-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+  border-top: 1px solid var(--line);
+  padding-top: 1rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.reading-selection-tools .button {
+  padding: 0.45rem 0.7rem;
+}
+
+.reading-lookup-panel {
+  margin-top: 2rem;
+  border-top: 1px solid var(--line);
+  padding-top: 1.2rem;
+}
+
+.reading-lookup-panel h3 {
+  margin: 0;
+}
+
+.reading-lookup-result {
+  display: grid;
+  gap: 0.25rem;
+  margin-top: 0.8rem;
+  border: 1px solid var(--line);
+  padding: 0.8rem;
+  background: #fffefb;
+}
+
+.reading-lookup-result span,
+.reading-lookup-result small {
+  color: var(--muted);
+}
+
 .empty-state {
   display: grid;
   justify-items: center;

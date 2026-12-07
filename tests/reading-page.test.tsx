@@ -70,4 +70,43 @@ describe("reading page", () => {
 
     await waitFor(() => expect(screen.getByText("无法提取文章正文")).toBeInTheDocument());
   });
+
+  it("looks up selected Japanese text with the existing dictionary API", async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ article: { ...article, content: "<p>図書館で勉強します。</p>" } }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          results: [{
+            expression: "勉強",
+            reading: "べんきょう",
+            meaning: "学习；用功",
+            partOfSpeech: "名词・する动词",
+            exampleSentence: "図書館で日本語を勉強しています。",
+          }],
+        }),
+      });
+    vi.stubGlobal("fetch", fetchMock);
+    render(<ReadingPage />);
+
+    fireEvent.change(screen.getByLabelText("文章网址"), {
+      target: { value: article.sourceUrl },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "开始解析" }));
+    const articleText = await screen.findByText("図書館で勉強します。");
+    vi.spyOn(window, "getSelection").mockReturnValue({
+      toString: () => "勉強",
+      anchorNode: articleText.firstChild,
+      focusNode: articleText.firstChild,
+    } as Selection);
+    fireEvent.mouseUp(articleText);
+
+    fireEvent.click(await screen.findByRole("button", { name: "查词：勉強" }));
+    expect(await screen.findByText(/べんきょう/)).toBeInTheDocument();
+    expect(screen.getByText(/学习；用功/)).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenLastCalledWith("/api/dictionary/search?q=%E5%8B%89%E5%BC%B7");
+  });
 });

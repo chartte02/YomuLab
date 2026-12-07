@@ -1,6 +1,24 @@
+import { useRef, useState } from "react";
 import type { ReadingArticle as ReadingArticleData } from "@/lib/reading/extractor";
 
-export function ReadingArticle({ article }: { article: ReadingArticleData }) {
+export function ReadingArticle({
+  article,
+  onLookup,
+}: {
+  article: ReadingArticleData;
+  onLookup: (query: string) => void;
+}) {
+  const contentRef = useRef<HTMLDivElement>(null);
+  const [selectedText, setSelectedText] = useState("");
+
+  function captureSelection() {
+    const selection = window.getSelection();
+    const anchorNode = selection?.anchorNode;
+    if (!selection || !anchorNode || !contentRef.current?.contains(anchorNode)) return;
+    const text = selection.toString().trim().slice(0, 40);
+    setSelectedText(text);
+  }
+
   return (
     <article className="reading-article">
       <header className="reading-article-header">
@@ -14,9 +32,23 @@ export function ReadingArticle({ article }: { article: ReadingArticleData }) {
         {article.excerpt && <p className="muted-text">{article.excerpt}</p>}
       </header>
       <div
+        ref={contentRef}
         className="reading-article-content"
         dangerouslySetInnerHTML={{ __html: article.content }}
+        onMouseUp={captureSelection}
       />
+      {selectedText && (
+        <div className="reading-selection-tools">
+          <span>已选：{selectedText}</span>
+          <button
+            className="button button-secondary"
+            type="button"
+            onClick={() => onLookup(selectedText)}
+          >
+            查词：{selectedText}
+          </button>
+        </div>
+      )}
       <a
         className="reading-source-link"
         href={article.sourceUrl}

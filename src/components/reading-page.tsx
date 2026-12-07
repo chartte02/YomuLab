@@ -4,11 +4,21 @@ import { FormEvent, useState } from "react";
 import { ReadingArticle } from "@/components/reading-article";
 import type { ReadingArticle as ReadingArticleData } from "@/lib/reading/extractor";
 
+type DictionaryResult = {
+  expression: string;
+  reading: string;
+  meaning: string;
+  partOfSpeech: string;
+  exampleSentence: string;
+};
+
 export default function ReadingPage() {
   const [url, setUrl] = useState("");
   const [article, setArticle] = useState<ReadingArticleData | null>(null);
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
+  const [lookupResults, setLookupResults] = useState<DictionaryResult[]>([]);
+  const [lookupMessage, setLookupMessage] = useState("");
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -31,6 +41,18 @@ export default function ReadingPage() {
     } finally {
       setLoading(false);
     }
+  }
+
+  async function lookup(query: string) {
+    setLookupMessage("");
+    const response = await fetch(`/api/dictionary/search?q=${encodeURIComponent(query)}`);
+    if (!response.ok) {
+      setLookupMessage("查词失败，请稍后重试");
+      return;
+    }
+    const data = await response.json() as { results: DictionaryResult[] };
+    setLookupResults(data.results);
+    if (!data.results.length) setLookupMessage("没有找到匹配的词条");
   }
 
   return (
@@ -73,7 +95,25 @@ export default function ReadingPage() {
 
       {article ? (
         <section className="panel reading-article-panel">
-          <ReadingArticle article={article} />
+          <ReadingArticle article={article} onLookup={(query) => void lookup(query)} />
+          {(lookupResults.length > 0 || lookupMessage) && (
+            <section className="reading-lookup-panel" aria-label="查词结果">
+              <div className="panel-heading">
+                <div>
+                  <p className="eyebrow">DICTIONARY / LOOKUP</p>
+                  <h3>查词结果</h3>
+                </div>
+              </div>
+              {lookupResults.map((result) => (
+                <article className="reading-lookup-result" key={result.expression}>
+                  <strong>{result.expression}</strong>
+                  <span>{result.reading} · {result.meaning} · {result.partOfSpeech}</span>
+                  <small>{result.exampleSentence}</small>
+                </article>
+              ))}
+              {lookupMessage && <p className="muted-text">{lookupMessage}</p>}
+            </section>
+          )}
         </section>
       ) : (
         <section className="panel reading-empty-state">
