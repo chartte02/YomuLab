@@ -69,7 +69,12 @@ export async function fetchReadingHtml(
   fetchImpl: FetchImplementation = (input, init) => fetch(input, init),
   options: { timeoutMs?: number } = {},
 ) {
-  let url = await validateReadingUrl(initialUrl.toString());
+  let url: URL;
+  try {
+    url = await validateReadingUrl(initialUrl.toString());
+  } catch (error) {
+    throw new ReadingFetchError("INVALID_URL", error instanceof Error ? error.message : "网址不安全");
+  }
   const timeoutMs = options.timeoutMs ?? READING_TIMEOUT_MS;
 
   for (let redirectCount = 0; redirectCount <= 3; redirectCount += 1) {
