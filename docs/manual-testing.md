@@ -18,7 +18,7 @@ Open `http://127.0.0.1:3100`.
 2. Confirm **学习模式** is a separate core navigation item.
 3. Click **我的词表** and confirm it opens `/lists` rather than relying on a dashboard anchor.
 4. Confirm the account name, **个人中心 / 复习设置**, and logout appear at the bottom of the sidebar on desktop.
-5. Confirm **阅读材料** and **复习中心** are visibly marked `规划中`; **语料库** should open the standalone `/corpus` page.
+5. Confirm **阅读材料** is marked `规划中`; **语料库** opens `/corpus`; **复习中心** opens `/review`.
 6. Resize the browser below 760px and confirm the sidebar becomes a horizontal navigation bar.
 
 ## Core Flow
@@ -48,6 +48,15 @@ Open `http://127.0.0.1:3100`.
 Optional full corpus data and the Tatoeba attribution/configuration notes are documented in
 [`resources/corpus/README.md`](../resources/corpus/README.md). Do not commit large
 exports; leave `YOMULAB_CORPUS_FILE` empty for the default OpenJLPT N5 corpus.
+
+## Review Center
+
+1. Click the sidebar **复习中心** and confirm it opens `/review` without showing vocabulary-management controls.
+2. Confirm the four summary cards show today's remaining new words, remaining reviews, currently available cards, and completion status.
+3. Confirm each vocabulary list shows total entries, new, due, learning, mastered, and today's reviewed counts.
+4. Click **开始学习** on a list and confirm it opens `/study?listId=...` with the existing FSRS study flow.
+5. Complete one card in **学习模式**, return to `/review`, and confirm today's reviewed count and recent activity update.
+6. Open `/review` while logged out and confirm the protected route redirects to `/login`.
 
 ## Import
 

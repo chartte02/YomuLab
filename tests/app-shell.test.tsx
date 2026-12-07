@@ -38,4 +38,17 @@ describe("AppShell navigation", () => {
       "/corpus",
     );
   });
+
+  it("gives the review center a dedicated destination", () => {
+    render(
+      <AppShell username="tester" role="user">
+        <div>页面内容</div>
+      </AppShell>,
+    );
+
+    expect(screen.getByRole("link", { name: /复习中心/ })).toHaveAttribute(
+      "href",
+      "/review",
+    );
+  });
 });
