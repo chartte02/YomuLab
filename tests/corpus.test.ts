@@ -1,5 +1,10 @@
-import { describe, expect, it } from "vitest";
-import { createCorpusProvider, parseCorpusTsv, searchCorpus } from "@/lib/corpus";
+import { describe, expect, it, vi } from "vitest";
+import {
+  createCorpusProvider,
+  parseCorpusTsv,
+  searchCorpus,
+  searchCorpusWithSource,
+} from "@/lib/corpus";
 
 describe("searchCorpus", () => {
   it("groups multiple examples by the matched vocabulary", () => {
@@ -35,5 +40,41 @@ describe("searchCorpus", () => {
 
     expect(provider.search("およぐ")[0]?.examples).toHaveLength(2);
     expect(provider.search("习惯")[0]?.expression).toBe("泳ぐ");
+  });
+
+  it("maps Tatoeba results when the optional remote source is selected", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        data: [{
+          id: 123,
+          text: "食べる？",
+          license: "CC BY 2.0 FR",
+          owner: "example-user",
+          translations: [{ text: "Do you want to eat?", lang: "eng" }],
+        }],
+      }),
+    }));
+
+    const result = await searchCorpusWithSource("食べる", "tatoeba");
+
+    expect(result.source).toBe("tatoeba");
+    expect(result.results[0]).toMatchObject({
+      expression: "食べる",
+      examples: [{
+        sentence: "食べる？",
+        translation: "Do you want to eat?",
+      }],
+    });
+  });
+
+  it("falls back to local results when the remote source fails", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
+
+    const result = await searchCorpusWithSource("食べる", "tatoeba");
+
+    expect(result.source).toBe("local");
+    expect(result.fallback).toBe(true);
+    expect(result.results[0]?.expression).toBe("食べる");
   });
 });

@@ -385,6 +385,10 @@ textarea {
   margin-top: 1.5rem;
 }
 
+.corpus-page-panel {
+  width: min(1000px, 100%);
+}
+
 .panel-heading,
 .corpus-result-heading {
   display: flex;
@@ -406,6 +410,7 @@ textarea {
 
 .corpus-search-form {
   align-items: end;
+  grid-template-columns: minmax(0, 1fr) minmax(170px, 0.35fr) auto;
 }
 
 .corpus-search-form label {

@@ -35,7 +35,7 @@ describe("AppShell navigation", () => {
 
     expect(screen.getByRole("link", { name: /语料库/ })).toHaveAttribute(
       "href",
-      "/dashboard#corpus",
+      "/corpus",
     );
   });
 });

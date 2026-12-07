@@ -19,6 +19,14 @@ export type CorpusProvider = {
   search(query: string): CorpusResult[];
 };
 
+export type CorpusSource = "local" | "tatoeba";
+
+export type CorpusSearchResponse = {
+  results: CorpusResult[];
+  source: CorpusSource;
+  fallback?: boolean;
+};
+
 const localEntries: CorpusResult[] = [
   {
     expression: "食べる",
@@ -183,4 +191,77 @@ function configuredCorpusEntries() {
 export function searchCorpus(query: string) {
   const provider = createCorpusProvider(configuredCorpusEntries() ?? localEntries);
   return provider.search(query);
+}
+
+type TatoebaSentence = {
+  text: string;
+  license?: string;
+  owner?: string;
+  translations?: { text: string; lang: string }[];
+};
+
+function mapTatoebaResults(query: string, data: TatoebaSentence[]): CorpusResult[] {
+  return data
+    .filter((sentence) => sentence.text.trim())
+    .map((sentence) => {
+      const translation = sentence.translations?.find((item) => item.lang === "eng");
+      return {
+        expression: query,
+        reading: "",
+        meaning: "",
+        partOfSpeech: "Tatoeba 例句",
+        examples: [{
+          sentence: sentence.text,
+          translation: translation?.text ?? "暂无英文翻译",
+          context: [
+            "Tatoeba",
+            sentence.owner ? `贡献者：${sentence.owner}` : "",
+            sentence.license ?? "",
+          ].filter(Boolean).join(" · "),
+        }],
+      };
+    });
+}
+
+async function searchTatoeba(query: string): Promise<CorpusResult[]> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 3000);
+  try {
+    const endpoint = process.env.YOMULAB_TATOEBA_API_URL
+      || "https://api.tatoeba.org/unstable/sentences";
+    const url = new URL(endpoint);
+    url.searchParams.set("lang", "jpn");
+    url.searchParams.set("q", query);
+    url.searchParams.set("sort", "relevance");
+    url.searchParams.set("limit", "10");
+    url.searchParams.set("trans:lang", "eng");
+    const response = await fetch(url, { signal: controller.signal });
+    if (!response.ok) throw new Error(`Tatoeba request failed: ${response.status}`);
+    const payload = await response.json() as { data?: TatoebaSentence[] };
+    return mapTatoebaResults(query, payload.data ?? []);
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+export async function searchCorpusWithSource(
+  query: string,
+  source: CorpusSource = "local",
+): Promise<CorpusSearchResponse> {
+  if (source === "local") {
+    return { results: searchCorpus(query), source: "local" };
+  }
+
+  try {
+    return {
+      results: await searchTatoeba(query),
+      source: "tatoeba",
+    };
+  } catch {
+    return {
+      results: searchCorpus(query),
+      source: "local",
+      fallback: true,
+    };
+  }
 }

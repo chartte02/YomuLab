@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
-import { searchCorpus } from "@/lib/corpus";
+import { searchCorpusWithSource, type CorpusSource } from "@/lib/corpus";
 
 export async function GET(request: Request) {
   const query = new URL(request.url).searchParams.get("q") ?? "";
-  return NextResponse.json({ results: searchCorpus(query) });
+  const sourceParam = new URL(request.url).searchParams.get("source");
+  const source: CorpusSource = sourceParam === "tatoeba" ? "tatoeba" : "local";
+  return NextResponse.json(await searchCorpusWithSource(query, source));
 }

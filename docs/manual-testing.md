@@ -18,7 +18,7 @@ Open `http://127.0.0.1:3100`.
 2. Confirm **学习模式** is a separate core navigation item.
 3. Click **我的词表** and confirm it opens `/lists` rather than relying on a dashboard anchor.
 4. Confirm the account name, **个人中心 / 复习设置**, and logout appear at the bottom of the sidebar on desktop.
-5. Confirm **阅读材料** and **复习中心** are visibly marked `规划中`; **语料库** should be an available dashboard module.
+5. Confirm **阅读材料** and **复习中心** are visibly marked `规划中`; **语料库** should open the standalone `/corpus` page.
 6. Resize the browser below 760px and confirm the sidebar becomes a horizontal navigation bar.
 
 ## Core Flow
@@ -36,16 +36,18 @@ Open `http://127.0.0.1:3100`.
 
 ## Corpus Search
 
-1. From `/dashboard`, scroll to **语料库查询**, or click the sidebar **语料库** link.
-2. Search `食べる` and confirm multiple examples appear with Japanese text, Chinese translation, and context labels such as `日常生活` and `旅行与体验`.
-3. Search `べんきょう`, `图书馆`, or `短い` and confirm reading, meaning, and sentence-text matching work.
-4. Click **加入 <词表名称>** on a result and confirm a success message appears.
-5. Open the selected vocabulary list and confirm the new entry contains the first example and aggregated context usage.
-6. Search an unknown word and confirm the empty-state message appears without changing existing vocabulary.
+1. From `/dashboard`, scroll to the embedded **语料库查询** panel and confirm it remains available on the workbench.
+2. Click the sidebar **语料库** link and confirm `/corpus` shows only corpus search content, without **我的词表**, list cards, or vocabulary-management controls.
+3. On either page, leave **语料库数据源** as **本地语料**, search `食べる`, and confirm multiple examples show Japanese text, Chinese translation, and context labels.
+4. Search `べんきょう`, `图书馆`, or `短い` and confirm reading, meaning, and sentence-text matching work.
+5. Select **Tatoeba 在线**, search `食べる`, and confirm the result header reports `Tatoeba` when the network is available.
+6. Temporarily disable network access or use an unavailable Tatoeba endpoint, search again, and confirm a fallback message appears and local examples are returned.
+7. On `/dashboard`, click **加入 <词表名称>** and confirm the existing vocabulary-add flow still works; this control must not appear on `/corpus`.
+8. Search an unknown word and confirm the empty-state message appears without changing existing vocabulary.
 
-Optional full corpus data is documented in
-[`resources/corpus/README.md`](../resources/corpus/README.md). Do not commit
-large exports; leave `YOMULAB_CORPUS_FILE` empty for the default small corpus.
+Optional full corpus data and the Tatoeba attribution/configuration notes are documented in
+[`resources/corpus/README.md`](../resources/corpus/README.md). Do not commit large
+exports; leave `YOMULAB_CORPUS_FILE` empty for the default small corpus.
 
 ## Import
 

@@ -2,6 +2,24 @@
 
 YomuLab ships with a small built-in corpus so the default installation stays
 lightweight. Full external data is optional and is not committed to Git.
+The corpus UI is available at `/corpus`; the dashboard keeps a compact corpus
+panel as a workbench shortcut. Neither page requires a personal vocabulary list,
+but only the dashboard panel can add a result to one.
+
+## Data Sources
+
+The default source is **本地语料**, which is deterministic and works offline.
+The optional **Tatoeba 在线** source calls Tatoeba's sentence API from the
+server. If the request fails, times out, or returns an invalid response,
+YomuLab automatically returns local results and marks the response as a
+fallback. Tatoeba examples retain the returned contributor and license in the
+context label; see Tatoeba's current terms before deploying publicly.
+
+Override the endpoint only for testing or a compatible proxy:
+
+```dotenv
+YOMULAB_TATOEBA_API_URL="https://api.tatoeba.org/unstable/sentences"
+```
 
 ## Enable an External File
 
